@@ -1,55 +1,39 @@
 # Optimization
 
-A collection of optimization techniques implemented entirely from scratch
-while learning them through coursework.
+### From-scratch implementations of optimization algorithms, derived directly from their mathematical formulations and implemented using **NumPy**.
 
-Every implementation begins with the mathematical formulation of the method
-and is translated directly into code using only NumPy.
+The goal is to understand the connection between
 
-## Motivation
+**mathematics → algorithm → implementation → behavior**
 
-The goal is to understand optimization algorithms from the ground up rather
-than treating them as a collection of rules to memorize.
+rather than treating optimization methods as black-box procedures.
 
-For each method, the implementation starts from the underlying mathematics:
-the optimization problem, its geometric or algebraic structure, and the
-steps required to solve it. The resulting algorithm is then implemented
-directly in NumPy without relying on optimization libraries.
-
-The emphasis is on understanding the connection between:
-
-**mathematical formulation → algorithm → implementation → behavior**
+> **Status:** In progress alongside my study of optimization. I’ll add
+> methods and examples as I work through them.
 
 ## Implemented
 
 ### Simplex Method
 
-A from-scratch implementation of the simplex method for linear programming,
-derived directly from its mathematical formulation and implemented entirely
-using NumPy.
+A from-scratch implementation of the simplex method for linear programming.
 
-<img src="assets/simplex.gif" alt="Description of the animation" width="300" height="200">
+<img src="assets/simplex.gif" alt="Simplex method visualization" width="500">
 
+The implementation exposes the simplex trajectory through the feasible region,
+including basis changes, pivot directions, reduced costs, and objective values.
 
-The visualization exposes the simplex trajectory through feasible solutions,
-including the current basis, pivot direction, reduced costs, and objective
-value at each iteration.
+It explores:
 
-The implementation is used to study:
+* standard-form linear programs
+* basic feasible solutions
+* basis selection and exchange
+* pivot operations
+* the ratio test
+* movement between vertices
+* the linear-algebraic structure of simplex
 
-- standard-form linear programs
-- basic feasible solutions
-- basis selection and exchange
-- pivot operations
-- the ratio test
-- movement between vertices
-- the linear-algebraic structure underlying simplex
+## Notes
 
-## Next
-
-This repository will grow as I encounter and learn new optimization
-techniques throughout my coursework.
-
-Each implementation will follow the same approach: start from the underlying
-mathematics, derive the computational procedure, and implement it from
-scratch using only NumPy.
+The simplex method is the first implementation in what I expect to be a
+growing collection. Each method starts from its mathematical formulation and
+is worked through in code.
