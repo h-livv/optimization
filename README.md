@@ -8,8 +8,7 @@ The goal is to understand the connection between
 
 rather than treating optimization methods as black-box procedures.
 
-> **Status:** In progress alongside my study of optimization. I’ll add
-> methods and examples as I work through them.
+> **Status:** Dormant (Dec 2026). Output: simplex method with reduced costs in NumPy. May resume alongside the Operations Research course (Jan 2027); no work planned before then.
 
 ## Implemented
 
@@ -34,6 +33,5 @@ It explores:
 
 ## Notes
 
-The simplex method is the first implementation in what I expect to be a
-growing collection. Each method starts from its mathematical formulation and
+Each method starts from its mathematical formulation and
 is worked through in code.
