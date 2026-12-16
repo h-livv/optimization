@@ -8,7 +8,7 @@ The goal is to understand the connection between
 
 rather than treating optimization methods as black-box procedures.
 
-> **Status:** Dormant (Dec 2026). Output: simplex method with reduced costs in NumPy. May resume alongside the Operations Research course (Jan 2027); no work planned before then.
+> **Status:** In progress alongside my Operations Research course.
 
 ## Implemented
 
@@ -21,15 +21,24 @@ A from-scratch implementation of the simplex method for linear programming.
 The implementation exposes the simplex trajectory through the feasible region,
 including basis changes, pivot directions, reduced costs, and objective values.
 
-It explores:
+### Dichotomous Search
 
-* standard-form linear programs
-* basic feasible solutions
-* basis selection and exchange
-* pivot operations
-* the ratio test
-* movement between vertices
-* the linear-algebraic structure of simplex
+A derivative-free line search for a unimodal function on `[a, b]`.
+Two experiments are placed `δ` apart around the midpoint of the interval of
+uncertainty, and the side that cannot contain the minimum is discarded.
+The number of experiments `n` is computed from the target ratio
+`α = Lₙ / L₀`, so the search runs a fixed, known number of steps.
+
+## Planned
+
+Algorithms from my Operations Research course (Taha), implemented
+independently first and then connected through their LP formulations:
+
+* line search: Fibonacci, golden section
+* simplex extensions: Big-M, two-phase, special cases
+* duality and the dual simplex method
+* transportation: NW corner, least cost, VAM, MODI (u-v method)
+* assignment: Hungarian method
 
 ## Notes
 
