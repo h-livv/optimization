@@ -1,15 +1,5 @@
 import numpy as np
 
-def fibonacci(n):
-    
-    F = [1, 1]               # F0 = F1 = 1
-
-    for i in range(n):        
-        F.append(F[-1] + F[-2])
-
-    return F[n]
-
-
 def n_fibonacci(alpha):
 
     F, n = [1, 1], 1               # F0 = F1 = 1
@@ -21,7 +11,6 @@ def n_fibonacci(alpha):
     return n                       # first n with F[n] >= 1/alpha
 
 
-
 def fib_search(a, b, f, delta, n):
     """Minimize a unimodal f on [a, b] with Fibonacci numbers."""
     if not a < b:
@@ -29,14 +18,15 @@ def fib_search(a, b, f, delta, n):
     if not 0 < delta < b - a:
         raise ValueError(f"need 0 < delta < b - a, got delta={delta}")
 
+    F = [1, 1]
+    while len(F) <= n:
+        F.append(F[-1] + F[-2])
+
     for i in range(n-1):
         L = b - a
 
-        x_l = a + (fibonacci(n-(i+2))/fibonacci(n-i))*L
-        x_r = a + (fibonacci(n-(i+1))/fibonacci(n-i))*L
-
-        print(f"x_l= {x_l}")
-        print(f"x_r= {x_r}")
+        x_l = a + (F[n-(i+2)]/F[n-i])*L
+        x_r = a + (F[n-(i+1)]/F[n-i])*L 
 
         if x_l == x_r:
             x_l -= delta
@@ -50,11 +40,10 @@ def fib_search(a, b, f, delta, n):
             a = x_l
         else:
             a, b = x_l, x_r
-
-        print(f"a= {a}")
-        print(f"b= {b}")
         
     return (a+b)/2, f((a+b)/2)
+
+# Still takes 2n iterations instead of n
 
 if __name__ == "__main__":
     # (f, a, b, alpha, delta, true minimizer)
