@@ -52,7 +52,7 @@ def std_form(A, b, signs):
 
     return A_ext, b, basic_index, artificial
             
-def simplex(A, b, c, basic_index, process="max", variable_names=None):
+def simplex(A, b, c, basic_index, process="max", variable_names=None, max_iter=100, tol=1e-9):
     A = np.asarray(A)
     b = np.asarray(b)
     c = np.asarray(c)
@@ -66,6 +66,8 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
     history = []
 
     n = 1
+    status = "optimal"
+    degenerate = False                                  # a basic variable at 0 at some iteration
 
     while True:
         B = A[:, basic_index]
@@ -98,6 +100,10 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
 
         objective_value = c_B.T @ x_b
 
+        # Degeneracy: a basic variable at zero (follows a tie in the ratio test)
+        if np.any(np.abs(x_b) < tol):
+            degenerate = True
+
         # Stopping conditions
         if process == "max":
             if not np.any(reduced_costs > 0):
@@ -108,6 +114,11 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
             if not np.any(reduced_costs < 0):
                 #print("STATUS: OPTIMAL")
                 break
+
+        # Safety net against cycling (possible under degeneracy)
+        if n > max_iter:
+            status = "iteration_limit"
+            break
 
         # Find the entering variable
         if process == "max":
@@ -124,6 +135,12 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
         d = B_inv @ a1
 
         valid_rows = d > 0
+
+        # Unbounded: an entering variable but no leaving variable
+        if not np.any(valid_rows):
+            status = "unbounded"
+            break
+
         ratios = x_b[valid_rows] / d[valid_rows]
 
         leaving_position = np.where(valid_rows)[0][np.argmin(ratios)]
@@ -172,9 +189,14 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
         "leaving_position": None,
         "leaving_variable_index": None,
         "objective_value": float(objective_value),
+        "status": status,
+        # Alternative optima: a non-basic variable with zero reduced cost at the optimum
+        "alternative_optima": status == "optimal" and bool(np.any(np.abs(reduced_costs) < tol)),
+        "degenerate": degenerate,
     })
 
     #print(f"\nFinal basic variables:\n{A[:, basic_index]}")
+    print(f"Status: {status}")
     print(f"Final solution: {x_b}")
     print(f"Optimal value: {c[basic_index].T @ x_b}")
 

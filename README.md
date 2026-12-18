@@ -30,6 +30,11 @@ For problems without an obvious starting basis (`≥` or `=` constraints),
 Both report infeasibility when an artificial variable cannot be driven to zero,
 and are checked against the lecture's worked examples.
 
+`simplex()` also detects the special cases: unbounded (no leaving variable),
+alternative optima (zero reduced cost at the optimum) and degeneracy (a basic
+variable at zero), with an iteration limit against cycling.
+`simplex/special_cases.py` runs the lecture's examples for each.
+
 ### Line Search
 
 Derivative-free searches for the minimum of a unimodal function on `[a, b]`.
@@ -47,9 +52,8 @@ function evaluations and accuracy.
 Algorithms from my Operations Research course (Taha), implemented
 independently first and then connected through their LP formulations:
 
-* simplex special cases: unbounded, alternative optima, degeneracy
-* transportation: NW corner, least cost, VAM, MODI (u-v method) (next)
-* assignment: Hungarian method (next)
+* transportation: NW corner, least cost, VAM, MODI (u-v method)
+* assignment: Hungarian method
 
 ## Notes
 

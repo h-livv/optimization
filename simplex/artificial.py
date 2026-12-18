@@ -1,6 +1,13 @@
 import numpy as np
 import simplex as lp
 
+def _describe(final):
+    """'optimal', plus any special-case flags from simplex's final record."""
+    notes = [name for name, flag in [("alternative optima", final["alternative_optima"]),
+                                     ("degenerate", final["degenerate"])] if flag]
+    return "optimal" + (f" ({', '.join(notes)})" if notes else "")
+
+
 def big_m(A, b, c, basis, artificial, M, process):
     n = len(c)                                          # number of original variables
     c_ext = np.zeros(A.shape[1])
@@ -9,13 +16,16 @@ def big_m(A, b, c, basis, artificial, M, process):
 
     history = lp.simplex(A, b, c_ext, basis, process=process)
 
-    x = history[-1]["x"]                                # full solution from simplex
+    final = history[-1]
+    x = final["x"]                                      # full solution from simplex
 
-    # An artificial variable still positive at the optimum: no feasible solution
+    # An artificial variable still positive at the end: no feasible solution
     if np.any(x[artificial] > 1e-9):
-        return None, None
+        return None, None, "infeasible"
+    if final["status"] != "optimal":
+        return None, None, final["status"]
 
-    return x[:n], float(np.dot(c, x[:n]))
+    return x[:n], float(np.dot(c, x[:n])), _describe(final)
 
 
 def two_phase(A, b, c, basis, artificial, process):
@@ -29,7 +39,7 @@ def two_phase(A, b, c, basis, artificial, process):
 
     # Optimal r > 0: the artificials cannot all be 0, so no feasible solution
     if h1[-1]["objective_value"] > 1e-9:
-        return None, None
+        return None, None, "infeasible"
 
     # Degenerate case: an artificial still basic (at 0) would need an extra pivot
     if any(j in artificial for j in h1[-1]["basic_index"]):
@@ -46,8 +56,12 @@ def two_phase(A, b, c, basis, artificial, process):
     print("Phase II (original objective):")
     h2 = lp.simplex(A2, b, c2, basis2, process=process)
 
-    x = h2[-1]["x"]
-    return x[:n], float(np.dot(c, x[:n]))
+    final = h2[-1]
+    if final["status"] != "optimal":
+        return None, None, final["status"]
+
+    x = final["x"]
+    return x[:n], float(np.dot(c, x[:n])), _describe(final)
 
 if __name__ == "__main__":
     # (name, expected, A, b, signs, c, process, method)
@@ -76,11 +90,11 @@ if __name__ == "__main__":
         print(f"\n{'=' * 60}\n{name}  ({process})\nexpected: {expected}\n{'=' * 60}")
         A, b, basis, art = lp.std_form(A, b, signs)
         if method == "big_m":
-            x, z = big_m(A, b, c, basis, art, M=1e6, process=process)
+            x, z, status = big_m(A, b, c, basis, art, M=1e6, process=process)
         else:
-            x, z = two_phase(A, b, c, basis, art, process=process)
+            x, z, status = two_phase(A, b, c, basis, art, process=process)
 
-        result = "infeasible" if x is None else f"x = {np.round(x, 4)}, z = {round(z, 4)}"
+        result = status if x is None else f"x = {np.round(x, 4)}, z = {round(z, 4)}, {status}"
         print(f"Result: {result}")
         summary.append((name, result, expected))
 
