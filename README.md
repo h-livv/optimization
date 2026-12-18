@@ -15,6 +15,21 @@ A from-scratch implementation of the simplex method for linear programming.
 The implementation exposes the simplex trajectory through the feasible region,
 including basis changes, pivot directions, reduced costs, and objective values.
 
+`std_form` turns constraints written with `≤`, `≥` and `=` into standard form,
+adding slack, surplus and artificial columns and returning a starting basis.
+
+### Artificial Variable Techniques
+
+For problems without an obvious starting basis (`≥` or `=` constraints),
+`simplex/artificial.py` builds on the same `simplex()`:
+
+* **Big M:** penalizes each artificial variable by `M` in the objective and solves once.
+* **Two-phase:** Phase I minimizes the sum of the artificial variables to find a
+  starting basis; Phase II drops them and solves the original problem from there.
+
+Both report infeasibility when an artificial variable cannot be driven to zero,
+and are checked against the lecture's worked examples.
+
 ### Line Search
 
 Derivative-free searches for the minimum of a unimodal function on `[a, b]`.
@@ -32,10 +47,9 @@ function evaluations and accuracy.
 Algorithms from my Operations Research course (Taha), implemented
 independently first and then connected through their LP formulations:
 
-* simplex extensions: Big-M, two-phase, special cases
-* duality and the dual simplex method
-* transportation: NW corner, least cost, VAM, MODI (u-v method)
-* assignment: Hungarian method
+* simplex special cases: unbounded, alternative optima, degeneracy
+* transportation: NW corner, least cost, VAM, MODI (u-v method) (next)
+* assignment: Hungarian method (next)
 
 ## Notes
 

@@ -65,19 +65,12 @@ def _decision_index(A):
 
 
 def _full_x(record, n_vars):
-    # x_B occupies the current basic positions; every non-basic variable is 0.
-    x = np.zeros(n_vars, dtype=float)
-    x[list(record["basic_index"])] = np.asarray(record["x_b"], dtype=float).reshape(-1)
-    return x
+    # Full solution vector, as computed by simplex.
+    return record["x"]
 
 
 def _decision_point(record, n_vars, decision_index):
     return _full_x(record, n_vars)[list(decision_index)]
-
-
-def _reconstruct_b(history, A):
-    rec = history[0]
-    return A[:, rec["basic_index"]] @ np.asarray(rec["x_b"], dtype=float)
 
 
 def _inequality_system(A, b, decision_index):
@@ -219,29 +212,15 @@ def _plot_arrow(ax, start, end, lo, hi, color="C1", linewidth=2.5, alpha=1.0):
     )
 
 
-def _reduced_costs(record, A, c):
-    basic = list(record["basic_index"])
-    non_basic = [i for i in range(A.shape[1]) if i not in basic]
-    B_inv = np.linalg.inv(A[:, basic])
-    c_B = c[basic]
-    c_N = c[non_basic]
-    N = A[:, non_basic]
-    return non_basic, c_N - c_B.T @ B_inv @ N
-
-
 def _ratio_rows(record, variable_names):
-    if record["d"] is None:
+    """Pair each basic variable with its ratio from simplex (None where d <= 0)."""
+    if record["ratios"] is None:
         return []
-    d = np.asarray(record["d"], dtype=float).reshape(-1)
-    x_b = np.asarray(record["x_b"], dtype=float).reshape(-1)
-    basic = list(record["basic_index"])
-    rows = []
-    for i, var in enumerate(basic):
-        if d[i] > 0:
-            rows.append((variable_names[var], x_b[i] / d[i]))
-        else:
-            rows.append((variable_names[var], None))
-    return rows
+    ratios = iter(record["ratios"])
+    return [
+        (variable_names[var], next(ratios) if valid else None, i == record["leaving_position"])
+        for i, (var, valid) in enumerate(zip(record["basic_index"], record["valid_rows"]))
+    ]
 
 
 def _validate_path(history, n_vars, decision_index):
@@ -279,7 +258,7 @@ def _validate_path(history, n_vars, decision_index):
             )
 
 
-def _info_text(record, A, c, variable_names, decision_index, n_vars):
+def _info_text(record, variable_names, decision_index, n_vars):
     x = _display_coords(_full_x(record, n_vars))
     labels = [variable_names[i] for i in record["basic_index"]]
     x_b = _display_coords(record["x_b"])
@@ -301,11 +280,9 @@ def _info_text(record, A, c, variable_names, decision_index, n_vars):
         f"Objective: {_fmt_num(record['objective_value'])}",
     ]
 
-    if c is not None:
-        non_basic, reduced = _reduced_costs(record, A, c)
-        lines.extend(["", "Reduced costs:"])
-        for idx, cost in zip(non_basic, np.asarray(reduced).reshape(-1)):
-            lines.append(f"  {variable_names[idx]}: {_fmt_num(cost)}")
+    lines.extend(["", "Reduced costs:"])
+    for idx, cost in zip(record["non_basic_index"], record["reduced_costs"]):
+        lines.append(f"  {variable_names[idx]}: {_fmt_num(cost)}")
 
     if record["entering_variable_index"] is not None:
         lines.extend([
@@ -315,14 +292,8 @@ def _info_text(record, A, c, variable_names, decision_index, n_vars):
             "",
             "Ratio test (x_B[i] / d[i] for d[i] > 0):",
         ])
-        for name, ratio in _ratio_rows(record, variable_names):
-            mark = ""
-            if (
-                ratio is not None
-                and np.isclose(ratio, record["selected_ratio"], atol=1e-8)
-                and name == variable_names[record["leaving_variable_index"]]
-            ):
-                mark = "  ← min"
+        for name, ratio, is_min in _ratio_rows(record, variable_names):
+            mark = "  ← min" if is_min else ""
             lines.append(f"  {name}: {_fmt_num(ratio)}{mark}")
         lines.append(f"t_max = {_fmt_num(record['selected_ratio'])}")
     else:
@@ -358,7 +329,6 @@ def _draw_iteration(
     history,
     frame_index,
     A,
-    c,
     variable_names,
     decision_index,
     axis_labels,
@@ -460,7 +430,7 @@ def _draw_iteration(
             ),
         ],
     )
-    info = _info_text(record, A, c, variable_names, decision_index, A.shape[1])
+    info = _info_text(record, variable_names, decision_index, A.shape[1])
     n_lines = info.count("\n") + 1
     height_pt = ax_info.get_position().height * ax_info.figure.get_figheight() * 72
     fontsize = 12
@@ -477,9 +447,8 @@ def _draw_iteration(
 def visualize_simplex(
     history,
     A,
+    b,
     variable_names=None,
-    b=None,
-    c=None,
     animate=True,
     interval=2500,
     show=True,
@@ -489,12 +458,7 @@ def visualize_simplex(
         raise ValueError("history is empty")
 
     A = np.asarray(A, dtype=float)
-    if b is not None:
-        b = np.asarray(b, dtype=float)
-    else:
-        b = _reconstruct_b(history, A)
-    if c is not None:
-        c = np.asarray(c, dtype=float)
+    b = np.asarray(b, dtype=float)
 
     if variable_names is None:
         variable_names = [f"x{i + 1}" for i in range(A.shape[1])]
@@ -545,7 +509,7 @@ def visualize_simplex(
     def draw_current():
         _draw_iteration(
             ax, ax_info, history, state["index"],
-            A, c, variable_names, decision_index, axis_labels,
+            A, variable_names, decision_index, axis_labels,
             lo, hi, faces, edges, path,
         )
         play_button.label.set_text("Pause" if state["playing"] else "Play")
@@ -614,4 +578,4 @@ if __name__ == "__main__":
         process=lp.process,
         variable_names=lp.variable_names,
     )
-    visualize_simplex(history, lp.A, lp.variable_names, b=lp.b, c=lp.c)
+    visualize_simplex(history, lp.A, lp.b, lp.variable_names)

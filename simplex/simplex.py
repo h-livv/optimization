@@ -1,6 +1,57 @@
 import numpy as np
 
+def std_form(A, b, signs):
+    A = np.array(A, dtype=float)
+    b = np.array(b, dtype=float).copy()
+    signs = list(signs)
+    m, n = A.shape
+    col = n
+    basic_index = []
+    artificial = []
+    new_cols = []
 
+    for i in range(m):
+        if b[i] < 0:
+            A[i, :] = -A[i, :]
+            b[i] = -b[i]
+            if signs[i] == "<=":
+                signs[i] = ">="
+            elif signs[i] == ">=":
+                signs[i] = "<="
+
+    for i, s in enumerate(signs):
+        if s == "<=":
+            s1 = np.zeros((m, 1))
+            s1[i] = 1
+            new_cols.append(s1)
+            basic_index.append(col)
+            col += 1
+
+        elif s == ">=":
+            s2 = np.zeros((m,1))
+            s2[i] = -1
+            new_cols.append(s2)
+            col += 1
+
+            r1 = np.zeros((m,1))
+            r1[i] = 1
+            new_cols.append(r1)
+            basic_index.append(col)
+            artificial.append(col)
+            col +=1
+
+        else:
+            r2 = np.zeros((m,1))
+            r2[i] = 1
+            new_cols.append(r2)
+            basic_index.append(col)
+            artificial.append(col)
+            col +=1
+
+    A_ext = np.hstack([A] + new_cols)
+
+    return A_ext, b, basic_index, artificial
+            
 def simplex(A, b, c, basic_index, process="max", variable_names=None):
     A = np.asarray(A)
     b = np.asarray(b)
@@ -20,39 +71,42 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
         B = A[:, basic_index]
         B_inv = np.linalg.inv(B)
 
-        print(f"\n========== ITERATION {n} ==========")
-        print(f"Basic variables:\n{B}")
+        #print(f"\n========== ITERATION {n} ==========")
+        #print(f"Basic variables:\n{B}")
 
         x_b = B_inv @ b
-        print(f"Basic variable values: {x_b}")
+        #print(f"Basic variable values: {x_b}")
+
+        # Full solution: basic variables take x_b, non-basic variables are 0
+        x = np.zeros(len(c))
+        x[basic_index] = x_b
 
         c_B = c[basic_index]
 
         # Non-basic variables
-        all_indices = range(len(c))
-        non_basic_index = [i for i in all_indices if i not in basic_index]
+        non_basic_index = [i for i in range(len(c)) if i not in basic_index]
 
         N = A[:, non_basic_index]
 
-        print(f"Non-basic variables:\n{N}")
+        #print(f"Non-basic variables:\n{N}")
 
         c_N = c[non_basic_index]
 
         # Reduced costs
         reduced_costs = c_N - c_B.T @ B_inv @ N
-        print(f"Reduced costs: {reduced_costs}")
+        #print(f"Reduced costs: {reduced_costs}")
 
         objective_value = c_B.T @ x_b
 
         # Stopping conditions
         if process == "max":
             if not np.any(reduced_costs > 0):
-                print("STATUS: OPTIMAL")
+                #print("STATUS: OPTIMAL")
                 break
 
         elif process == "min":
             if not np.any(reduced_costs < 0):
-                print("STATUS: OPTIMAL")
+                #print("STATUS: OPTIMAL")
                 break
 
         # Find the entering variable
@@ -64,7 +118,7 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
         movement_index = non_basic_index[entering_position]
         a1 = A[:, movement_index]
 
-        print(f"Entering variable:\n{a1}")
+        #print(f"Entering variable:\n{a1}")
 
         # Ratio test
         d = B_inv @ a1
@@ -74,20 +128,26 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
 
         leaving_position = np.where(valid_rows)[0][np.argmin(ratios)]
 
-        print(f"Ratios: {ratios}")
-        print(f"Selected ratio: {ratios.min()}")
+        #print(f"Ratios: {ratios}")
+        #print(f"Selected ratio: {ratios.min()}")
 
         leaving_variable_index = basic_index[leaving_position]
 
-        print(f"Leaving variable:\n{A[:, leaving_variable_index]}")
+        #print(f"Leaving variable:\n{A[:, leaving_variable_index]}")
 
         history.append({
             "iteration": n,
             "basic_index": basic_index.copy(),
             "x_b": x_b.copy(),
+            "x": x.copy(),
+            "non_basic_index": non_basic_index.copy(),
+            "reduced_costs": reduced_costs.copy(),
             "entering_variable_index": movement_index,
             "d": d.copy(),
+            "valid_rows": valid_rows.copy(),
+            "ratios": ratios.copy(),
             "selected_ratio": float(ratios.min()),
+            "leaving_position": int(leaving_position),
             "leaving_variable_index": leaving_variable_index,
             "objective_value": float(objective_value),
         })
@@ -101,14 +161,20 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
         "iteration": n,
         "basic_index": basic_index.copy(),
         "x_b": x_b.copy(),
+        "x": x.copy(),
+        "non_basic_index": non_basic_index.copy(),
+        "reduced_costs": reduced_costs.copy(),
         "entering_variable_index": None,
         "d": None,
+        "valid_rows": None,
+        "ratios": None,
         "selected_ratio": None,
+        "leaving_position": None,
         "leaving_variable_index": None,
         "objective_value": float(objective_value),
     })
 
-    print(f"\nFinal basic variables:\n{A[:, basic_index]}")
+    #print(f"\nFinal basic variables:\n{A[:, basic_index]}")
     print(f"Final solution: {x_b}")
     print(f"Optimal value: {c[basic_index].T @ x_b}")
 
@@ -117,36 +183,27 @@ def simplex(A, b, c, basic_index, process="max", variable_names=None):
 '''
 max z = 4x1 + 2x2 + x3
 
-x1 + s1 = 5
-4x1 + x2 + s2 = 25
-8x1 + 4x2 + x3 + s3 = 125
+subject to
+x1             <= 5
+4x1 + x2       <= 25
+8x1 + 4x2 + x3 <= 125
 '''
 
 #Do you want to maximize or minimize?
 process = "max"
 
-#Initialization
+#Constraints: one row of A, one entry of b and one sign per constraint
+A, b, basic_index, artificial = std_form(
+    [[1, 0, 0],
+     [4, 1, 0],
+     [8, 4, 1]],
+    [5, 25, 125],
+    ["<=", "<=", "<="],
+)
 
-#Column vectors of the coefficient matrix
-x1 = c0 = np.array([1, 4, 8])
-x2 = c1 = np.array([0, 1, 4])
-x3 = c2 = np.array([0, 0, 1])
-
-s1 = c3 = np.array([1, 0, 0])
-s2 = c4 = np.array([0, 1, 0])
-s3 = c5 = np.array([0, 0, 1])
-
-#Coefficient matrix
-A = np.column_stack((x1, x2, x3, s1, s2, s3))
-
-#Solution matrix
-b = np.array([5, 25, 125])
-
-#Coefficient matrix of the objective function
-c = np.array([4, 2, 1, 0, 0, 0])
-
-#Index of the basis matrix columns
-basic_index = [3, 4, 5]
+#Objective coefficients of x1, x2, x3; the added slack columns cost 0
+c = np.zeros(A.shape[1])
+c[:3] = [4, 2, 1]
 
 variable_names = ["x1", "x2", "x3", "s1", "s2", "s3"]
 
