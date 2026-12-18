@@ -47,5 +47,11 @@ if __name__ == "__main__":
 
     for f, a, b, alpha, delta, x_true in examples:
         n = n_dichotomous(alpha, delta, b - a)
-        x, fx = dichotomous(a, b, f, delta, n)
-        print(f"[{a}, {b}]  n = {n:2d}  x* = {x:.6f}  f(x*) = {fx:.6f}  (true x = {x_true})")
+
+        calls = [0]
+        def counted_f(x):
+            calls[0] += 1
+            return f(x)
+
+        x, fx = dichotomous(a, b, counted_f, delta, n)
+        print(f"[{a}, {b}]  n = {n:2d}  calls = {calls[0]}  x* = {x:.6f}  f(x*) = {fx:.6f}  (true x = {x_true})")

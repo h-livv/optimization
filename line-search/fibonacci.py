@@ -30,15 +30,6 @@ def fib_search(a, b, f, delta, n):
     f_r = f(x_r)
 
     for i in range(n-1):
-
-        print(f"--- ITERATION {i} ---")
-                
-        print(f"x_l={x_l}")
-        print(f"x_r={x_r}")
-
-        print(f"f(x_l)={f_l}")
-        print(f"f(x_r)={f_r}")
-
         if f_r > f_l:
             b = x_r
             x_r = x_l
@@ -64,9 +55,6 @@ def fib_search(a, b, f, delta, n):
         else:
             a, b = x_l, x_r
 
-        print(f"a={a}")
-        print(f"b={b}")
-        
     return (a+b)/2, f((a+b)/2)
 
 if __name__ == "__main__":
@@ -88,4 +76,4 @@ if __name__ == "__main__":
             return f(x)
 
         x, fx = fib_search(a, b, counted_f, delta, n)
-        print(f"[{a}, {b}]  n = {n:2d}  calls = {calls}  x* = {x:.6f}  f(x*) = {fx:.6f}  (true x = {x_true})")
+        print(f"[{a}, {b}]  n = {n:2d}  calls = {calls[0]}  x* = {x:.6f}  f(x*) = {fx:.6f}  (true x = {x_true})")

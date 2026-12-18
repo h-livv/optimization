@@ -1,12 +1,6 @@
 # Optimization
 
-### From-scratch implementations of optimization algorithms, derived directly from their mathematical formulations and implemented using **NumPy**.
-
-The goal is to understand the connection between
-
-**mathematics → algorithm → implementation → behavior**
-
-rather than treating optimization methods as black-box procedures.
+### From-scratch implementations of optimization algorithms, derived directly from their mathematical formulations and implemented using NumPy.
 
 > **Status:** In progress alongside my Operations Research course.
 
@@ -21,20 +15,23 @@ A from-scratch implementation of the simplex method for linear programming.
 The implementation exposes the simplex trajectory through the feasible region,
 including basis changes, pivot directions, reduced costs, and objective values.
 
-### Dichotomous Search
+### Line Search
 
-A derivative-free line search for a unimodal function on `[a, b]`.
-Two experiments are placed `δ` apart around the midpoint of the interval of
-uncertainty, and the side that cannot contain the minimum is discarded.
-The number of experiments `n` is computed from the target ratio
-`α = Lₙ / L₀`, so the search runs a fixed, known number of steps.
+Derivative-free searches for the minimum of a unimodal function on `[a, b]`.
+Each one shrinks the interval of uncertainty until `Lₙ / L₀ ≤ α`.
+
+* **Dichotomous:** two experiments `δ` apart around the midpoint; `n` computed from `α`.
+* **Fibonacci:** points placed with ratios of Fibonacci numbers; one point is reused each step, so only one new evaluation is needed. `α = 1 / Fₙ`.
+* **Golden section:** the limit of Fibonacci, with the constant ratio `0.618`; no `n` or `δ` needed.
+
+`line-search/compare.py` runs all three on the same problems and compares
+function evaluations and accuracy.
 
 ## Planned
 
 Algorithms from my Operations Research course (Taha), implemented
 independently first and then connected through their LP formulations:
 
-* line search: Fibonacci, golden section
 * simplex extensions: Big-M, two-phase, special cases
 * duality and the dual simplex method
 * transportation: NW corner, least cost, VAM, MODI (u-v method)
