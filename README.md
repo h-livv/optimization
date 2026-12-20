@@ -6,53 +6,65 @@
 
 ## Implemented
 
-### Simplex Method
+### Linear Programming
 
-A from-scratch implementation of the simplex method for linear programming.
+#### Simplex Method
+
+`simplex()` implements the simplex method from scratch and exposes its trajectory
+through the feasible region.
+
+- `std_form` converts `≤`, `≥` and `=` constraints to standard form and returns
+  a starting basis.
+- The trajectory includes basis changes, pivot directions, reduced costs and
+  objective values.
+- Special cases include unboundedness, alternative optima and degeneracy; an
+  iteration limit guards against cycling.
 
 <img src="assets/simplex.gif" alt="Simplex method visualization" width="500">
 
-The implementation exposes the simplex trajectory through the feasible region,
-including basis changes, pivot directions, reduced costs, and objective values.
-
-`std_form` turns constraints written with `≤`, `≥` and `=` into standard form,
-adding slack, surplus and artificial columns and returning a starting basis.
-
-### Artificial Variable Techniques
+#### Artificial Variable Techniques
 
 For problems without an obvious starting basis (`≥` or `=` constraints),
-`simplex/artificial.py` builds on the same `simplex()`:
+`simplex/artificial.py` provides:
 
-* **Big M:** penalizes each artificial variable by `M` in the objective and solves once.
-* **Two-phase:** Phase I minimizes the sum of the artificial variables to find a
-  starting basis; Phase II drops them and solves the original problem from there.
+- **Big M:** penalizes each artificial variable by `M` in the objective and
+  solves once.
+- **Two-phase:** finds a starting basis in Phase I, then solves the original
+  problem in Phase II.
 
-Both report infeasibility when an artificial variable cannot be driven to zero,
-and are checked against the lecture's worked examples.
-
-`simplex()` also detects the special cases: unbounded (no leaving variable),
-alternative optima (zero reduced cost at the optimum) and degeneracy (a basic
-variable at zero), with an iteration limit against cycling.
-`simplex/special_cases.py` runs the lecture's examples for each.
+Both techniques report infeasibility when artificial variables cannot be driven
+to zero. The implementations are checked against the lecture's worked examples;
+`simplex/special_cases.py` runs examples for the simplex special cases.
 
 ### Line Search
 
-Derivative-free searches for the minimum of a unimodal function on `[a, b]`.
-Each one shrinks the interval of uncertainty until `Lₙ / L₀ ≤ α`.
+Derivative-free methods minimize a unimodal function on `[a, b]`, shrinking the
+uncertainty interval until `Lₙ / L₀ ≤ α`.
 
-* **Dichotomous:** two experiments `δ` apart around the midpoint; `n` computed from `α`.
-* **Fibonacci:** points placed with ratios of Fibonacci numbers; one point is reused each step, so only one new evaluation is needed. `α = 1 / Fₙ`.
-* **Golden section:** the limit of Fibonacci, with the constant ratio `0.618`; no `n` or `δ` needed.
+- **Dichotomous:** two experiments `δ` apart around the midpoint, with `n`
+  computed from `α`.
+- **Fibonacci:** reuses one point each step, requiring only one new evaluation;
+  `α = 1 / Fₙ`.
+- **Golden section:** the limiting Fibonacci ratio (`0.618`), with no `n` or
+  `δ` required.
 
-`line-search/compare.py` runs all three on the same problems and compares
-function evaluations and accuracy.
+`line-search/compare.py` compares evaluation counts and accuracy across all three.
+
+### Transportation
+
+Initial feasible solutions in `transportation/transport_bfs.py` are generated
+using:
+
+- Northwest corner
+- Least cost
+- Vogel's approximation method
 
 ## Planned
 
 Algorithms from my Operations Research course (Taha), implemented
 independently first and then connected through their LP formulations:
 
-* transportation: NW corner, least cost, VAM, MODI (u-v method)
+* transportation: MODI (u-v method)
 * assignment: Hungarian method
 
 ## Notes
