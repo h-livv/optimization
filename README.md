@@ -52,20 +52,32 @@ uncertainty interval until `Lₙ / L₀ ≤ α`.
 
 ### Transportation
 
-Initial feasible solutions in `transportation/transport_bfs.py` are generated
-using:
+For balanced problems (total supply equals total demand).
+
+**Initial feasible solutions**, in `transportation/transport_bfs.py`:
 
 - Northwest corner
 - Least cost
 - Vogel's approximation method
 
-## Planned
+**Optimization**, in `transportation/modi.py`:
 
-Algorithms from my Operations Research course (Taha), implemented
-independently first and then connected through their LP formulations:
+- **MODI (u-v method):** computes `uᵢ + vⱼ = cᵢⱼ` over the basic cells, brings in
+  the empty cell with the largest positive `uᵢ + vⱼ − cᵢⱼ`, and shifts allocation
+  around its closed loop until no such cell remains.
+- **Limitation:** the starting solution must be non-degenerate, with
+  `m + n − 1` positive allocations. With fewer, `modi()` does not terminate.
 
-* transportation: MODI (u-v method)
-* assignment: Hungarian method
+### Assignment
+
+`assignment/hungarian.py` solves square, minimum-cost assignment problems with
+the **Hungarian method**:
+
+- Reduces rows and columns, then assigns independent zeros.
+- If the assignment is incomplete, covers the zeros with lines and adjusts the
+  matrix by the smallest uncovered entry.
+- **Limitation:** ties between zeros are broken greedily, so matrices with many
+  repeated costs can occasionally keep it from terminating.
 
 ## Notes
 
