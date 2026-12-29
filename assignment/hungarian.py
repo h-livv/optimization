@@ -64,6 +64,32 @@ def box_and_cross_zeros(matrix):
     return boxed
 
 
+def maximize_boxes(matrix, boxed):
+    """Extend the boxed zeros to a maximum set of independent zeros.
+
+    Breaking ties greedily can box too few zeros. For each unassigned row, look
+    for an augmenting path: take a zero whose column is free, or whose current
+    row can move to another zero.
+    """
+    n = len(matrix)
+    row_of = {c: r for r, c in boxed.items()}
+
+    def assign(r, visited):
+        for c in range(n):
+            if matrix[r][c] == 0 and c not in visited:
+                visited.add(c)
+                if c not in row_of or assign(row_of[c], visited):
+                    row_of[c] = r
+                    return True
+        return False
+
+    for r in range(n):
+        if r not in boxed:
+            assign(r, set())
+
+    return {r: c for c, r in row_of.items()}
+
+
 def draw_lines_from_ticks(matrix, boxed):
     n = len(matrix)
     ticked_rows = {r for r in range(n) if r not in boxed}
@@ -94,7 +120,7 @@ def hungarian(cost_matrix):
     n = len(A)
     
     while True:
-        boxed = box_and_cross_zeros(A)
+        boxed = maximize_boxes(A, box_and_cross_zeros(A))
         if len(boxed) == n:
             break
             

@@ -23,6 +23,34 @@ def find_uv(A, B):
     return u, v
 
 
+def complete_basis(A, is_basic):
+    """Add zero-allocation cells, cheapest first, until there are m + n - 1 basic cells.
+
+    Rows and columns are nodes and basic cells are edges. A cell is added only if
+    it joins two separate components, so the basis never contains a closed loop.
+    """
+    m, n = A.shape
+    is_basic = is_basic.copy()
+    component = np.arange(m + n)  # rows are 0..m-1, columns are m..m+n-1
+
+    def join(i, j):
+        row_comp, col_comp = component[i], component[m + j]
+        if row_comp == col_comp:
+            return False
+        component[component == col_comp] = row_comp
+        return True
+
+    for i, j in np.argwhere(is_basic):
+        join(i, j)
+
+    for cell in np.argsort(A, axis=None, kind="stable"):
+        i, j = np.unravel_index(cell, A.shape)
+        if not is_basic[i, j] and join(i, j):
+            is_basic[i, j] = True
+
+    return is_basic
+
+
 def find_loop(is_basic, start_r, start_c):
     m, n = is_basic.shape
     occupied = [(r, c) for r in range(m) for c in range(n) if is_basic[r, c]]
@@ -59,7 +87,7 @@ def modi(A, B):
     m, n = A.shape
 
     # Track which cells are in the basis (handles 0-allocations cleanly)
-    is_basic = B > 0
+    is_basic = complete_basis(A, B > 0)
 
     while True:
         # 1. Compute u and v for the current basic cells

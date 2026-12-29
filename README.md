@@ -2,7 +2,7 @@
 
 ### From-scratch implementations of optimization algorithms, derived directly from their mathematical formulations and implemented using NumPy.
 
-> **Status:** In progress alongside my Operations Research course.
+> **Status:** Complete. Covers the optimization algorithms from my Optimization course (Taha).
 
 ## Implemented
 
@@ -58,26 +58,27 @@ For balanced problems (total supply equals total demand).
 
 - Northwest corner
 - Least cost
-- Vogel's approximation method
+- Vogel's approximation method (known issue: can fail to terminate on some
+  inputs)
 
 **Optimization**, in `transportation/modi.py`:
 
 - **MODI (u-v method):** computes `uᵢ + vⱼ = cᵢⱼ` over the basic cells, brings in
   the empty cell with the largest positive `uᵢ + vⱼ − cᵢⱼ`, and shifts allocation
   around its closed loop until no such cell remains.
-- **Limitation:** the starting solution must be non-degenerate, with
-  `m + n − 1` positive allocations. With fewer, `modi()` does not terminate.
+- **Degeneracy:** if the starting solution has fewer than `m + n − 1` positive
+  allocations, adds zero-allocation cells to complete the basis without forming
+  a loop.
 
 ### Assignment
 
 `assignment/hungarian.py` solves square, minimum-cost assignment problems with
 the **Hungarian method**:
 
-- Reduces rows and columns, then assigns independent zeros.
+- Reduces rows and columns, then assigns a maximum set of independent zeros,
+  using augmenting paths where greedy choices fall short.
 - If the assignment is incomplete, covers the zeros with lines and adjusts the
   matrix by the smallest uncovered entry.
-- **Limitation:** ties between zeros are broken greedily, so matrices with many
-  repeated costs can occasionally keep it from terminating.
 
 ## Notes
 
