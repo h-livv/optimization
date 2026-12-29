@@ -22,23 +22,86 @@ def find_uv(A, B):
 
     return u, v
 
-def modi(A, B, u, v):
 
-    A = np.asarray(A.copy())
-    B = np.asarray(B.copy())
+def find_loop(is_basic, start_r, start_c):
+    m, n = is_basic.shape
+    occupied = [(r, c) for r in range(m) for c in range(n) if is_basic[r, c]]
+    path = [(start_r, start_c)]
+
+    def step(move_horizontal):
+        curr_r, curr_c = path[-1]
+
+        # Base case: 4+ corners and aligned vertically with the starting cell
+        if len(path) >= 4 and not move_horizontal and curr_c == start_c:
+            return True
+
+        for next_r, next_c in occupied:
+            if (next_r, next_c) in path:
+                continue
+
+            if (move_horizontal and next_r == curr_r) or (not move_horizontal and next_c == curr_c):
+                path.append((next_r, next_c))
+                if step(not move_horizontal):
+                    return True
+                path.pop()  # Backtrack if this branch hit a dead end
+
+        return False
+
+    if step(move_horizontal=True):
+        return path
+    return None
+
+
+
+def modi(A, B):
+    A = np.asarray(A, dtype=float).copy()
+    B = np.asarray(B, dtype=float).copy()
+    m, n = A.shape
+
+    # Track which cells are in the basis (handles 0-allocations cleanly)
+    is_basic = B > 0
+
+    while True:
+        # 1. Compute u and v for the current basic cells
+        u, v = find_uv(A, is_basic)
+
+        # 2. Compute opportunity costs P[i, j] = u[i] + v[j] - c[i, j] for empty cells
+        P = np.zeros_like(A)
+        for i in range(m):
+            for j in range(n):
+                if not is_basic[i, j]:
+                    P[i, j] = u[i] + v[j] - A[i, j]
+
+        # 3. Optimality test: if no positive P[i, j] exists, we are done
+        if not np.any(P > 1e-9):
+            break
+
+        # 4. Pick the empty cell with the largest positive P[i, j]
+        enter_r, enter_c = np.unravel_index(np.argmax(P), P.shape)
+
+        # 5. Find the closed loop and split into '+' and '-' cells
+        loop = find_loop(is_basic, enter_r, enter_c)
+        plus_cells = loop[0::2]
+        minus_cells = loop[1::2]
+
+        # 6. Find smallest allocation among '-' cells and update B
+        theta = min(B[r, c] for r, c in minus_cells)
+        for r, c in plus_cells:
+            B[r, c] += theta
+        for r, c in minus_cells:
+            B[r, c] -= theta
+
+        # 7. Update basis: entering cell joins; only ONE '-' cell that hit 0 leaves
+        is_basic[enter_r, enter_c] = True
+        for r, c in minus_cells:
+            if np.isclose(B[r, c], 0):
+                B[r, c] = 0.0
+                is_basic[r, c] = False
+                break  # Leave any tied 0-cell in is_basic to prevent degeneracy
+
+    total_cost = np.sum(A * B)
+    return B, total_cost
     
-
-    for i in range(len(u)):
-        for j in range(len(v)):
-            if B[i, j] == 0:
-                A[i, j] = u[i] + v[j] - A[i, j]
-
-    while np.any(A > 0):
-        enter_var_index = np.argmax(arr = max(A))
-
-        #To find leaving variable, to explore modeling of the loop as a bipartite graph: TODO
-    
-    pass
 
                 
 
@@ -49,11 +112,11 @@ supply = [30, 50, 35]
 demand = [15, 30, 25, 45]
 
 B = bfs.least_cost(A, supply, demand)
-print(B)
+# print(B)
 
 u, v = find_uv(A, B)
-print(u)
-print(v)
+# print(u)
+# print(v)
 
-#print(modi(A, B, find_uv(A, B)))
+print(modi(A, B)[1])
 
